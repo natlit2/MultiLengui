@@ -1,31 +1,54 @@
-// Animated mascot character — reacts to correct / wrong answers
-// Will use Lottie animation files from assets/animations/
-// TODO: implement in build phase
+import React, { useEffect, useRef } from 'react';
+import { Animated, Text, StyleSheet } from 'react-native';
 
-import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+export type MascotState = 'idle' | 'listening' | 'happy' | 'encouraging' | 'celebrate';
 
-export type MascotState = 'idle' | 'happy' | 'encouraging' | 'celebrate';
+const MASCOT_EMOJI: Record<MascotState, string> = {
+  idle:        '🦉',
+  listening:   '🦉',
+  happy:       '🥳',
+  encouraging: '🤗',
+  celebrate:   '🎉',
+};
 
-type Props = { state: MascotState };
+interface Props { state: MascotState }
 
 export function Mascot({ state }: Props) {
-  // Placeholder — replace with <LottieView> in build phase
-  const emoji: Record<MascotState, string> = {
-    idle:        '🦉',
-    happy:       '🥳',
-    encouraging: '😊',
-    celebrate:   '🎉',
-  };
+  const bounceAnim = useRef(new Animated.Value(0)).current;
+  const scaleAnim  = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+    if (state === 'celebrate' || state === 'happy') {
+      Animated.sequence([
+        Animated.spring(scaleAnim, { toValue: 1.3, friction: 3, useNativeDriver: true }),
+        Animated.spring(scaleAnim, { toValue: 1,   friction: 5, useNativeDriver: true }),
+      ]).start();
+    } else if (state === 'listening') {
+      Animated.loop(
+        Animated.sequence([
+          Animated.timing(bounceAnim, { toValue: -6, duration: 400, useNativeDriver: true }),
+          Animated.timing(bounceAnim, { toValue: 0,  duration: 400, useNativeDriver: true }),
+        ]),
+        { iterations: 3 }
+      ).start();
+    } else {
+      Animated.spring(scaleAnim,  { toValue: 1, useNativeDriver: true }).start();
+      Animated.spring(bounceAnim, { toValue: 0, useNativeDriver: true }).start();
+    }
+  }, [state]);
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.emoji}>{emoji[state]}</Text>
-    </View>
+    <Animated.Text
+      style={[
+        styles.emoji,
+        { transform: [{ scale: scaleAnim }, { translateY: bounceAnim }] },
+      ]}
+    >
+      {MASCOT_EMOJI[state]}
+    </Animated.Text>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { alignItems: 'center' },
-  emoji:     { fontSize: 96 },
+  emoji: { fontSize: 80, textAlign: 'center' },
 });

@@ -8,7 +8,7 @@ import { LanguageCode } from '../models/Language';
 export function useAudio(language: LanguageCode) {
   useEffect(() => {
     audioService.init();
-    return () => audioService.stopAll();
+    return () => { audioService.stopAll(); }; // void, not Promise<void>
   }, []);
 
   const playWord = useCallback(

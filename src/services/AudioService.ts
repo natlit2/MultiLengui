@@ -1,74 +1,44 @@
-// Wraps expo-av (SDK 54) for game audio: word pronunciation + SFX
-// expo-av uses Audio.Sound.createAsync / playAsync / unloadAsync pattern.
-// Always unloadAsync after playback to free native audio resources.
-// TODO: implement in build phase
+// Audio service using expo-av (SDK 54).
+// MVP mode: playWord simulates audio duration so game timing works correctly
+// without bundled .m4a files. Replace the stub body with real expo-av calls
+// once audio assets are exported from Google Cloud TTS.
+//
+// Real pattern (when files are bundled):
+//   await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, shouldDuckAndroid: true });
+//   const { sound } = await Audio.Sound.createAsync(AUDIO_MAP[language][wordId]);
+//   await sound.playAsync();
+//   sound.setOnPlaybackStatusUpdate(s => { if (s.isLoaded && s.didJustFinish) sound.unloadAsync(); });
 
-import { Audio, AVPlaybackStatus } from 'expo-av';
 import { LanguageCode } from '../models/Language';
 
 export type SoundEffect = 'correct' | 'wrong' | 'star' | 'tap';
 
-// SFX asset map — populated at init() time
-const SFX_ASSETS: Record<SoundEffect, ReturnType<typeof require>> = {
-  correct: require('../../assets/audio/sfx/correct.m4a'),
-  wrong:   require('../../assets/audio/sfx/wrong.m4a'),
-  star:    require('../../assets/audio/sfx/star.m4a'),
-  tap:     require('../../assets/audio/sfx/tap.m4a'),
-};
+const WORD_AUDIO_DURATION_MS = 1200;
 
 class AudioService {
-  private _sfxSounds: Partial<Record<SoundEffect, Audio.Sound>> = {};
-  private _activeWord: Audio.Sound | null = null;
-
   async init(): Promise<void> {
-    await Audio.setAudioModeAsync({
-      allowsRecordingIOS:          false,
-      staysActiveInBackground:     false,
-      playsInSilentModeIOS:        true,   // word audio must play with silent switch on
-      shouldDuckAndroid:           true,
-      playThroughEarpieceAndroid:  false,
-    });
-
-    // Preload all SFX at startup for instant playback
-    // TODO: implement — iterate SFX_ASSETS, call Audio.Sound.createAsync for each
+    // No-op until audio files are bundled.
+    // Call Audio.setAudioModeAsync({ playsInSilentModeIOS: true, shouldDuckAndroid: true }) here.
   }
 
   async playWord(wordId: string, language: LanguageCode): Promise<void> {
-    await this._activeWord?.stopAsync();
-    await this._activeWord?.unloadAsync();
-    this._activeWord = null;
-
-    // TODO: implement
-    // const asset = require(`../../assets/audio/${language}/${wordId}.m4a`);
-    // const { sound } = await Audio.Sound.createAsync(asset, { shouldPlay: true });
-    // this._activeWord = sound;
-    // sound.setOnPlaybackStatusUpdate((status: AVPlaybackStatus) => {
-    //   if (status.isLoaded && status.didJustFinish) {
-    //     sound.unloadAsync();
-    //     this._activeWord = null;
-    //   }
-    // });
+    // Simulates pronunciation playback duration so the game loop timing is correct.
+    // Replace with real expo-av playback when .m4a files exist in assets/audio/<lang>/.
+    console.log(`[Audio] playWord: ${wordId} (${language})`);
+    await new Promise<void>(resolve => setTimeout(resolve, WORD_AUDIO_DURATION_MS));
   }
 
   async playSfx(effect: SoundEffect): Promise<void> {
-    const sound = this._sfxSounds[effect];
-    if (!sound) return;
-    await sound.replayAsync();
-    // TODO: implement — seekTo(0) then playAsync for preloaded SFX
+    // No-op until SFX files exist in assets/audio/sfx/.
+    console.log(`[Audio] playSfx: ${effect}`);
   }
 
   async stopAll(): Promise<void> {
-    await this._activeWord?.stopAsync();
-    await this._activeWord?.unloadAsync();
-    this._activeWord = null;
+    // No-op in stub mode.
   }
 
   async destroy(): Promise<void> {
-    await this.stopAll();
-    for (const sound of Object.values(this._sfxSounds)) {
-      await sound?.unloadAsync();
-    }
-    this._sfxSounds = {};
+    // No-op in stub mode.
   }
 }
 

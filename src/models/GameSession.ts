@@ -1,5 +1,5 @@
 import { LanguageCode } from './Language';
-import { WordCategory } from './Word';
+import type { WordCategory } from './Word';
 
 export type GameMode = 'listen_and_tap' | 'find_the_object';
 
