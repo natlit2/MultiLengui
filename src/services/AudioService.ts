@@ -1,44 +1,63 @@
-// Audio service using expo-av (SDK 54).
-// MVP mode: playWord simulates audio duration so game timing works correctly
-// without bundled .m4a files. Replace the stub body with real expo-av calls
-// once audio assets are exported from Google Cloud TTS.
-//
-// Real pattern (when files are bundled):
-//   await Audio.setAudioModeAsync({ playsInSilentModeIOS: true, shouldDuckAndroid: true });
-//   const { sound } = await Audio.Sound.createAsync(AUDIO_MAP[language][wordId]);
-//   await sound.playAsync();
-//   sound.setOnPlaybackStatusUpdate(s => { if (s.isLoaded && s.didJustFinish) sound.unloadAsync(); });
-
+import { Audio } from 'expo-av';
 import { LanguageCode } from '../models/Language';
+import { AUDIO_MAP, SFX_MAP } from '../data/audioMap';
 
 export type SoundEffect = 'correct' | 'wrong' | 'star' | 'tap';
 
-const WORD_AUDIO_DURATION_MS = 1200;
-
 class AudioService {
+  private currentSound: Audio.Sound | null = null;
+
   async init(): Promise<void> {
-    // No-op until audio files are bundled.
-    // Call Audio.setAudioModeAsync({ playsInSilentModeIOS: true, shouldDuckAndroid: true }) here.
+    await Audio.setAudioModeAsync({
+      playsInSilentModeIOS: true,
+      shouldDuckAndroid: true,
+    });
   }
 
   async playWord(wordId: string, language: LanguageCode): Promise<void> {
-    // Simulates pronunciation playback duration so the game loop timing is correct.
-    // Replace with real expo-av playback when .m4a files exist in assets/audio/<lang>/.
-    console.log(`[Audio] playWord: ${wordId} (${language})`);
-    await new Promise<void>(resolve => setTimeout(resolve, WORD_AUDIO_DURATION_MS));
+    const source = AUDIO_MAP[language]?.[wordId];
+    if (!source) {
+      console.warn(`[Audio] no file for ${language}/${wordId}`);
+      return;
+    }
+    await this._play(source);
   }
 
   async playSfx(effect: SoundEffect): Promise<void> {
-    // No-op until SFX files exist in assets/audio/sfx/.
-    console.log(`[Audio] playSfx: ${effect}`);
+    const source = SFX_MAP[effect];
+    if (!source) return;
+    await this._play(source);
+  }
+
+  private async _play(source: ReturnType<typeof require>): Promise<void> {
+    await this._unloadCurrent();
+    const { sound } = await Audio.Sound.createAsync(source, { shouldPlay: true });
+    this.currentSound = sound;
+    await new Promise<void>(resolve => {
+      sound.setOnPlaybackStatusUpdate(status => {
+        if (status.isLoaded && status.didJustFinish) {
+          resolve();
+        }
+      });
+    });
+    await this._unloadCurrent();
   }
 
   async stopAll(): Promise<void> {
-    // No-op in stub mode.
+    await this._unloadCurrent();
   }
 
   async destroy(): Promise<void> {
-    // No-op in stub mode.
+    await this._unloadCurrent();
+  }
+
+  private async _unloadCurrent(): Promise<void> {
+    if (this.currentSound) {
+      const s = this.currentSound;
+      this.currentSound = null;
+      try { await s.stopAsync(); } catch {}
+      try { await s.unloadAsync(); } catch {}
+    }
   }
 }
 

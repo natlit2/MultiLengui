@@ -1,9 +1,10 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   SafeAreaView, StyleSheet, Text, TouchableOpacity, View,
 } from 'react-native';
 import { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { RouteProp } from '@react-navigation/native';
+import { useKeepAwake } from 'expo-keep-awake';
 import { RootStackParamList } from '../../navigation/types';
 import { COLORS, FONT_SIZES, BORDER_RADIUS } from '../../constants/theme';
 import { useGame, GamePhase } from '../../hooks/useGame';
@@ -11,6 +12,7 @@ import { Mascot, MascotState } from '../../components/characters/Mascot';
 import { SoundButton } from '../../components/ui/SoundButton';
 import { WordCard, CardStatus } from '../../components/ui/WordCard';
 import { StarRating } from '../../components/ui/StarRating';
+import { progressService } from '../../services/ProgressService';
 
 type Props = {
   navigation: NativeStackNavigationProp<RootStackParamList, 'Game'>;
@@ -47,10 +49,29 @@ function cardStatus(
 export default function GameScreen({ navigation, route }: Props) {
   const { language, category = 'animals' } = route.params;
 
+  useKeepAwake();
+
   const game = useGame({ language, category, totalRounds: 5, numOptions: 2 });
+  const progressSaved = useRef(false);
 
   // Auto-start session on mount
   useEffect(() => { game.startSession(); }, []);
+
+  // Save progress when session ends (once per session)
+  useEffect(() => {
+    if (game.phase === 'session_end' && !progressSaved.current) {
+      progressSaved.current = true;
+      progressService.saveProgress({
+        language,
+        wordsHeard: [],
+        stars: game.stars,
+        lastPlayedAt: new Date(),
+      }).catch(() => {});
+    }
+    if (game.phase === 'idle' && game.round === 1) {
+      progressSaved.current = false;
+    }
+  }, [game.phase, game.stars, game.round, language]);
 
   const isAutoRevealing = game.phase === 'wrong' && game.wrongAttempts >= 2;
 
