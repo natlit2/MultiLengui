@@ -3,7 +3,6 @@
     "name": "MultiLengui",
     "slug": "multilengui",
     "version": "1.0.0",
-    "sdkVersion": "54.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -27,7 +26,9 @@
     },
     "plugins": [
       "expo-av",
-      "expo-keep-awake"
+      "expo-status-bar",
+      "expo-asset",
+      "expo-font"
     ]
   }
 }
