@@ -27,7 +27,8 @@
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      "expo-av"
+      "expo-av",
+      "expo-system-ui"
     ],
     "extra": {
       "eas": {
