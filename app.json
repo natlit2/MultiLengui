@@ -20,15 +20,19 @@
       },
       "package": "com.multilengui.app",
       "permissions": [
-        "android.permission.VIBRATE"
+        "android.permission.VIBRATE",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS"
       ],
       "predictiveBackGestureEnabled": false
     },
     "plugins": [
-      "expo-av",
-      "expo-status-bar",
-      "expo-asset",
-      "expo-font"
-    ]
+      "expo-av"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "07ac2b87-d6d7-4212-9b97-0a9d55e51fae"
+      }
+    }
   }
 }
